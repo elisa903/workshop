@@ -7,8 +7,10 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@vercel/postgres": "^0.10.0",
     "cors": "^2.8.5",
     "express": "^4.21.0",
+    "serverless-http": "^3.2.0",
     "sql.js": "^1.14.1"
   }
 }
