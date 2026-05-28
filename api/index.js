@@ -6,6 +6,13 @@ import { randomUUID } from 'crypto';
 const app = express();
 app.use(express.json());
 
+app.use((req, _res, next) => {
+  if (req.url.startsWith('/api')) {
+    req.url = req.url.slice(4);
+  }
+  next();
+});
+
 let initialized = false;
 
 async function ensureTables() {
@@ -35,7 +42,7 @@ app.use(async (_req, _res, next) => {
   next();
 });
 
-app.get('/api/workshops', async (_req, res) => {
+app.get('/workshops', async (_req, res) => {
   const { rows: workshops } = await sql`SELECT * FROM workshops ORDER BY date ASC`;
   const result = await Promise.all(workshops.map(async w => {
     const { rows } = await sql`SELECT COUNT(*)::int AS count FROM enrollments WHERE workshop_id = ${w.id}`;
@@ -44,7 +51,7 @@ app.get('/api/workshops', async (_req, res) => {
   res.json(result);
 });
 
-app.post('/api/workshops', async (req, res) => {
+app.post('/workshops', async (req, res) => {
   const { name, date, description, capacity } = req.body;
   if (!name || !date || !capacity) {
     return res.status(400).json({ error: 'name, date, and capacity are required' });
@@ -57,7 +64,7 @@ app.post('/api/workshops', async (req, res) => {
   res.status(201).json({ id, name, date, description: description || '', capacity: Number(capacity) });
 });
 
-app.put('/api/workshops/:id', async (req, res) => {
+app.put('/workshops/:id', async (req, res) => {
   const { rows } = await sql`SELECT * FROM workshops WHERE id = ${req.params.id}`;
   if (rows.length === 0) return res.status(404).json({ error: 'Workshop not found' });
 
@@ -73,7 +80,7 @@ app.put('/api/workshops/:id', async (req, res) => {
   res.json({ id: req.params.id, name, date, description: description || '', capacity: Number(capacity) });
 });
 
-app.delete('/api/workshops/:id', async (req, res) => {
+app.delete('/workshops/:id', async (req, res) => {
   const { rows } = await sql`SELECT * FROM workshops WHERE id = ${req.params.id}`;
   if (rows.length === 0) return res.status(404).json({ error: 'Workshop not found' });
 
@@ -81,7 +88,7 @@ app.delete('/api/workshops/:id', async (req, res) => {
   res.json({ ok: true });
 });
 
-app.get('/api/workshops/:id/enrollments', async (req, res) => {
+app.get('/workshops/:id/enrollments', async (req, res) => {
   const { rows } = await sql`SELECT * FROM workshops WHERE id = ${req.params.id}`;
   if (rows.length === 0) return res.status(404).json({ error: 'Workshop not found' });
 
@@ -91,7 +98,7 @@ app.get('/api/workshops/:id/enrollments', async (req, res) => {
   res.json(enrollments);
 });
 
-app.post('/api/enrollments', async (req, res) => {
+app.post('/enrollments', async (req, res) => {
   const { workshopId, participantName, participantEmail } = req.body;
   if (!workshopId || !participantName || !participantEmail) {
     return res.status(400).json({ error: 'workshopId, participantName, and participantEmail are required' });
@@ -113,7 +120,7 @@ app.post('/api/enrollments', async (req, res) => {
   res.status(201).json({ id, workshopId, participantName, participantEmail });
 });
 
-app.delete('/api/enrollments/:id', async (req, res) => {
+app.delete('/enrollments/:id', async (req, res) => {
   const { rows } = await sql`SELECT * FROM enrollments WHERE id = ${req.params.id}`;
   if (rows.length === 0) return res.status(404).json({ error: 'Enrollment not found' });
 
